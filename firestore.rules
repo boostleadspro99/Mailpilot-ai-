@@ -1,0 +1,70 @@
+/**
+ * @fileOverview Firestore Security Rules for MailPilot AI.
+ *
+ * Core Philosophy:
+ * This ruleset provides public read access for categories, emails, draft responses and log entries, with restricted write access to authorized services.
+ *
+ * Data Structure:
+ * - /categories/{categoryId}: Stores global email categories.
+ * - /emails/{emailId}: Stores email data.
+ * - /emails/{emailId}/draftResponses/{draftResponseId}: Stores draft responses for emails.
+ * - /log_entries/{logEntryId}: Stores system log entries.
+ *
+ * Key Security Decisions:
+ * - Public read access is enabled for categories, emails, draft responses, and log entries.
+ * - Write access (create, update, delete) is denied to all users and must be handled by a trusted backend.
+ * - These rules do NOT implement any role-based authentication. That requires updates to both the backend and these rules.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * @description Allows public read access to email categories, but restricts write access.
+     * @path /categories/{categoryId}
+     * @allow (get, list) Public read access for all users.
+     * @deny (create, update, delete) No user can create, update, or delete categories.
+     * @principle Categories are considered public, read-only data.
+     */
+    match /categories/{categoryId} {
+      allow get, list: if true;
+      allow create, update, delete: if false;
+    }
+
+    /**
+     * @description Allows public read access to emails, but restricts write access.
+     * @path /emails/{emailId}
+     * @allow (get, list) Public read access for all users.
+     * @deny (create, update, delete) No user can create, update, or delete emails.
+     * @principle Emails are considered public, but writes are restricted.
+     */
+    match /emails/{emailId} {
+      allow get, list: if true;
+      allow create, update, delete: if false;
+    }
+
+    /**
+     * @description Allows public read access to draft responses, but restricts write access.
+     * @path /emails/{emailId}/draftResponses/{draftResponseId}
+     * @allow (get, list) Public read access for all users.
+     * @deny (create, update, delete) No user can create, update, or delete draft responses.
+     * @principle Draft responses are considered public, but writes are restricted.
+     */
+    match /emails/{emailId}/draftResponses/{draftResponseId} {
+      allow get, list: if true;
+      allow create, update, delete: if false;
+    }
+
+    /**
+     * @description Allows public read access to log entries, but restricts write access.
+     * @path /log_entries/{logEntryId}
+     * @allow (get, list) Public read access for all users.
+     * @deny (create, update, delete) No user can create, update, or delete log entries.
+     * @principle Log entries are considered public for debugging, but writes are restricted.
+     */
+    match /log_entries/{logEntryId} {
+      allow get, list: if true;
+      allow create, update, delete: if false;
+    }
+  }
+}
