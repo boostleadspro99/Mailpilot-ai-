@@ -3,6 +3,7 @@
 import { categorizeEmailIntent } from '@/ai/flows/categorize-incoming-emails';
 import { generateDraftResponse, type GenerateDraftResponseOutput } from '@/ai/flows/generate-draft-responses';
 import { sendReply } from '@/lib/brevo';
+import { logSentReply } from '@/lib/firestore';
 import type { Email, EmailCategory } from '@/lib/types';
 
 export async function runCategorization(emailBody: string): Promise<{ category: EmailCategory | 'other' }> {
@@ -38,5 +39,10 @@ export async function runDraftGeneration(email: Email): Promise<GenerateDraftRes
 }
 
 export async function handleSendEmail(emailId: string, content: string): Promise<{ success: boolean }> {
-  return await sendReply(emailId, content);
+  const result = await sendReply(emailId, content);
+  if (result.success) {
+    // Log the reply to firestore, non-blocking
+    logSentReply(emailId);
+  }
+  return result;
 }

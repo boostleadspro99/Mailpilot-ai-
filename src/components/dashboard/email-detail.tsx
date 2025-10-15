@@ -7,10 +7,10 @@ import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { Bot, CornerDownLeft, Loader2, Send, Sparkles } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useState, useTransition } from 'react';
+import { useState, useTransition, useEffect } from 'react';
 import { handleSendEmail } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
-import { format } from 'date-fns';
+import { format, parseISO } from 'date-fns';
 
 interface EmailDetailProps {
   email: Email | null;
@@ -23,6 +23,10 @@ export function EmailDetail({ email, draft, isLoading, onUpdateEmail }: EmailDet
   const [editedDraft, setEditedDraft] = useState(draft || '');
   const [isSending, startSendingTransition] = useTransition();
   const { toast } = useToast();
+  
+  useEffect(() => {
+    setEditedDraft(draft || '');
+  }, [draft]);
 
   if (!email) {
     return (
@@ -35,8 +39,9 @@ export function EmailDetail({ email, draft, isLoading, onUpdateEmail }: EmailDet
   }
   
   const onSend = () => {
+    const brevoId = email.brevoId || email.id; // Fallback for older data
     startSendingTransition(async () => {
-      const result = await handleSendEmail(email.id, editedDraft);
+      const result = await handleSendEmail(brevoId, editedDraft);
       if (result.success) {
         toast({
           title: "Email Sent!",
@@ -53,6 +58,14 @@ export function EmailDetail({ email, draft, isLoading, onUpdateEmail }: EmailDet
     });
   };
 
+  const renderDate = (date: Email['receivedAt']) => {
+    if (typeof date === 'string') {
+        return format(parseISO(date), 'E, MMM d, yyyy h:mm a');
+    }
+    // It's a Firestore Timestamp
+    return format(date.toDate(), 'E, MMM d, yyyy h:mm a');
+  }
+
   return (
     <div className="flex h-full flex-col">
       <div className="flex items-center p-4 border-b">
@@ -67,7 +80,7 @@ export function EmailDetail({ email, draft, isLoading, onUpdateEmail }: EmailDet
           </div>
         </div>
         <div className="ml-auto text-xs text-muted-foreground">
-          {format(new Date(email.receivedAt), 'E, MMM d, yyyy h:mm a')}
+          {renderDate(email.receivedAt)}
         </div>
       </div>
       <div className="flex-1 overflow-y-auto p-6 space-y-4">
@@ -93,7 +106,7 @@ export function EmailDetail({ email, draft, isLoading, onUpdateEmail }: EmailDet
               <Textarea
                 placeholder="AI is generating a response..."
                 className="min-h-[120px]"
-                value={editedDraft || draft || ''}
+                value={editedDraft}
                 onChange={(e) => setEditedDraft(e.target.value)}
                 disabled={email.status === 'replied'}
               />

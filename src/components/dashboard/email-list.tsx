@@ -3,17 +3,19 @@
 import type { Email } from '@/lib/types';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Input } from '@/components/ui/input';
-import { Search, Flame } from 'lucide-react';
+import { Search, Flame, Loader2 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
-import { formatDistanceToNow } from 'date-fns';
+import { formatDistanceToNow, parseISO } from 'date-fns';
 import { useState } from 'react';
+import { Skeleton } from '../ui/skeleton';
 
 interface EmailListProps {
   emails: Email[];
   selectedEmail: Email | null;
   onSelectEmail: (email: Email) => void;
+  isLoading: boolean;
 }
 
 const categoryVariantMap: { [key: string]: 'default' | 'secondary' | 'destructive' | 'outline' } = {
@@ -29,13 +31,21 @@ const urgencyColorMap: { [key: string]: string } = {
   élevé: 'text-red-500',
 };
 
-export function EmailList({ emails, selectedEmail, onSelectEmail }: EmailListProps) {
+export function EmailList({ emails, selectedEmail, onSelectEmail, isLoading }: EmailListProps) {
   const [search, setSearch] = useState('');
 
   const filteredEmails = emails.filter(email => 
     email.from.name.toLowerCase().includes(search.toLowerCase()) ||
     email.subject.toLowerCase().includes(search.toLowerCase())
-  ).sort((a, b) => new Date(b.receivedAt).getTime() - new Date(a.receivedAt).getTime());
+  );
+  
+  const renderDate = (date: Email['receivedAt']) => {
+    if (typeof date === 'string') {
+        return formatDistanceToNow(parseISO(date), { addSuffix: true });
+    }
+    // It's a Firestore Timestamp
+    return formatDistanceToNow(date.toDate(), { addSuffix: true });
+  }
 
   return (
     <div className="flex h-full flex-col border-r">
@@ -53,7 +63,14 @@ export function EmailList({ emails, selectedEmail, onSelectEmail }: EmailListPro
       </div>
       <ScrollArea className="flex-1">
         <div className="flex flex-col gap-1 p-2">
-          {filteredEmails.map(email => (
+          {isLoading ? (
+            <div className="space-y-2 p-2">
+              <Skeleton className="h-24 w-full" />
+              <Skeleton className="h-24 w-full" />
+              <Skeleton className="h-24 w-full" />
+            </div>
+          ) : filteredEmails.length > 0 ? (
+            filteredEmails.map(email => (
             <button
               key={email.id}
               onClick={() => onSelectEmail(email)}
@@ -77,7 +94,7 @@ export function EmailList({ emails, selectedEmail, onSelectEmail }: EmailListPro
                   "text-xs text-muted-foreground",
                   email.status === 'unread' && 'font-bold text-foreground'
                 )}>
-                  {formatDistanceToNow(new Date(email.receivedAt), { addSuffix: true })}
+                  {renderDate(email.receivedAt)}
                 </div>
               </div>
               <div className="text-sm font-medium">{email.subject}</div>
@@ -103,7 +120,12 @@ export function EmailList({ emails, selectedEmail, onSelectEmail }: EmailListPro
                 )}
               </div>
             </button>
-          ))}
+            ))
+          ) : (
+             <div className="p-4 text-center text-sm text-muted-foreground">
+                No emails found.
+             </div>
+          )}
         </div>
       </ScrollArea>
     </div>
