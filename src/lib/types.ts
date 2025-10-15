@@ -12,6 +12,7 @@ export interface Email {
   receivedAt: string;
   category?: EmailCategory;
   status: 'unread' | 'read' | 'replied';
+  urgency?: string;
 }
 
 export interface Draft {

@@ -35,15 +35,17 @@ export function DashboardClient({ initialEmails }: DashboardClientProps) {
     }
 
     startAiTransition(async () => {
-      let category = email.category;
-      if (!category) {
+      // We still run categorization for the badge in the UI
+      if (!email.category) {
         const categorizationResult = await runCategorization(email.body);
-        category = categorizationResult.category;
-        updateEmail({ id: email.id, category });
+        updateEmail({ id: email.id, category: categorizationResult.category });
       }
       
-      const draftResult = await runDraftGeneration(email.body, category);
-      setDraft(draftResult.draftResponse);
+      const draftResult = await runDraftGeneration(email);
+      // The new structure returns body_response
+      setDraft(draftResult.body_response); 
+      // We can also update the email with the urgency level if we want to display it
+      updateEmail({ id: email.id, urgency: draftResult.urgency_level });
     });
   }, [updateEmail]);
 

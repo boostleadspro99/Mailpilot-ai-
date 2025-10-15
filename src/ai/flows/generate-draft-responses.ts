@@ -4,7 +4,7 @@
  * @fileOverview AI-powered email draft response generator.
  *
  * This file contains the Genkit flow for automatically generating draft responses to emails
- * based on their content and identified intent.
+ * based on their content.
  *
  * @module src/ai/flows/generate-draft-responses
  *
@@ -18,60 +18,41 @@ import {z} from 'genkit';
 
 // Define the input schema for the flow
 const GenerateDraftResponseInputSchema = z.object({
-  emailContent: z
-    .string()
-    .describe('The content of the email to generate a response for.'),
-  emailIntent: z
-    .string()
-    .describe('The identified intent of the email (e.g., request, inquiry).'),
-  relevantInformation: z
-    .string()
-    .optional()
-    .describe('Relevant information for generating the draft response.'),
+  from: z.string().describe("The sender's email address."),
+  subject: z.string().describe("The subject of the email."),
+  body: z.string().describe("The body content of the email."),
 });
 export type GenerateDraftResponseInput = z.infer<typeof GenerateDraftResponseInputSchema>;
 
-// Define the output schema for the flow
+// Define the output schema for the flow, matching the user's request
 const GenerateDraftResponseOutputSchema = z.object({
-  draftResponse: z.string().describe('The AI-generated draft response to the email.'),
+  subject_response: z.string().describe('The generated subject for the reply.'),
+  body_response: z.string().describe('The generated body for the reply.'),
+  urgency_level: z
+    .string()
+    .describe('The urgency level of the email (e.g., faible, moyen, élevé).'),
 });
 export type GenerateDraftResponseOutput = z.infer<typeof GenerateDraftResponseOutputSchema>;
-
-// Define the tool to extract information.
-const extractInformationTool = ai.defineTool({
-  name: 'extractInformation',
-  description: 'Extracts specific information from the email content based on the email intent.',
-  inputSchema: z.object({
-    emailContent: z
-      .string()
-      .describe('The content of the email to extract information from.'),
-    emailIntent: z
-      .string()
-      .describe('The identified intent of the email (e.g., request, inquiry).'),
-  }),
-  outputSchema: z.string().describe('The extracted information from the email content.'),
-  async resolve(input) {
-    // Placeholder implementation for extracting information
-    // In a real application, this would use a more sophisticated method to extract the relevant information
-    return `Extracted information from email content based on intent: ${input.emailIntent}`;
-  },
-});
 
 // Define the prompt for generating the draft response
 const draftResponsePrompt = ai.definePrompt({
   name: 'draftResponsePrompt',
   input: {schema: GenerateDraftResponseInputSchema},
   output: {schema: GenerateDraftResponseOutputSchema},
-  tools: [extractInformationTool],
-  prompt: `You are an AI assistant designed to generate draft email responses.
+  prompt: `Tu es un assistant d’email automatisé connecté à l’API Brevo.
+À chaque fois qu’un email est reçu, tu dois :
 
-  Based on the email content and identified intent, generate a context-aware draft response.
-  Use the extractInformation tool to extract the relevant information from the email.
+1. Lire le contenu (from, subject, body).
+2. Identifier le type de demande (information, commande, plainte, remerciement, etc.).
+3. Générer une réponse polie, utile et personnalisée.
+4. Retourner un objet JSON structuré pour que le script Brevo puisse l’envoyer.
 
-  Email Content: {{{emailContent}}}
-  Email Intent: {{{emailIntent}}}
-
-  Draft Response:`,
+Email entrant:
+From: {{{from}}}
+Subject: {{{subject}}}
+Body:
+{{{body}}}
+`,
 });
 
 // Define the Genkit flow
@@ -92,6 +73,8 @@ const generateDraftResponseFlow = ai.defineFlow(
  * @param input - The input containing the email content and intent.
  * @returns A promise that resolves to the generated draft response.
  */
-export async function generateDraftResponse(input: GenerateDraftResponseInput): Promise<GenerateDraftResponseOutput> {
+export async function generateDraftResponse(
+  input: GenerateDraftResponseInput
+): Promise<GenerateDraftResponseOutput> {
   return generateDraftResponseFlow(input);
 }

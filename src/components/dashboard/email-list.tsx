@@ -3,7 +3,7 @@
 import type { Email } from '@/lib/types';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Input } from '@/components/ui/input';
-import { Search } from 'lucide-react';
+import { Search, Flame } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
@@ -21,6 +21,12 @@ const categoryVariantMap: { [key: string]: 'default' | 'secondary' | 'destructiv
   inquiry: 'secondary',
   complaint: 'destructive',
   informational: 'outline'
+};
+
+const urgencyColorMap: { [key: string]: string } = {
+  faible: 'text-green-500',
+  moyen: 'text-yellow-500',
+  élevé: 'text-red-500',
 };
 
 export function EmailList({ emails, selectedEmail, onSelectEmail }: EmailListProps) {
@@ -88,6 +94,12 @@ export function EmailList({ emails, selectedEmail, onSelectEmail }: EmailListPro
                   <Badge variant="outline" className="border-green-500 text-green-500">
                     Replied
                   </Badge>
+                )}
+                {email.urgency && (
+                   <div className={cn("flex items-center gap-1 text-xs", urgencyColorMap[email.urgency])}>
+                     <Flame className="h-3 w-3" />
+                     <span>{email.urgency}</span>
+                   </div>
                 )}
               </div>
             </button>

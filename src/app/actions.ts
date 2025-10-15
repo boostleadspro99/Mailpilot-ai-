@@ -1,9 +1,9 @@
 'use server';
 
 import { categorizeEmailIntent } from '@/ai/flows/categorize-incoming-emails';
-import { generateDraftResponse } from '@/ai/flows/generate-draft-responses';
+import { generateDraftResponse, type GenerateDraftResponseOutput } from '@/ai/flows/generate-draft-responses';
 import { sendReply } from '@/lib/brevo';
-import type { EmailCategory } from '@/lib/types';
+import type { Email, EmailCategory } from '@/lib/types';
 
 export async function runCategorization(emailBody: string): Promise<{ category: EmailCategory | 'other' }> {
   try {
@@ -23,13 +23,17 @@ export async function runCategorization(emailBody: string): Promise<{ category: 
   }
 }
 
-export async function runDraftGeneration(emailContent: string, emailIntent: string): Promise<{ draftResponse: string }> {
+export async function runDraftGeneration(email: Email): Promise<GenerateDraftResponseOutput> {
   try {
-    const result = await generateDraftResponse({ emailContent, emailIntent });
+    const result = await generateDraftResponse({ from: email.from.email, subject: email.subject, body: email.body });
     return result;
   } catch (error) {
     console.error("Error in draft generation flow:", error);
-    return { draftResponse: "I'm sorry, I was unable to generate a response. Please write one manually." };
+    return { 
+      subject_response: `Re: ${email.subject}`,
+      body_response: "I'm sorry, I was unable to generate a response. Please write one manually.",
+      urgency_level: 'faible'
+    };
   }
 }
 
