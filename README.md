@@ -1,5 +1,5 @@
-# Firebase Studio
+# 🤖 Auto-Répondeur IA (Brevo + Gemini)
 
-This is a NextJS starter in Firebase Studio.
+Ce projet permet d’automatiser la lecture, l’analyse et la réponse aux emails reçus via **Brevo**, en s’appuyant sur **l’IA Gemini de Google**.
 
-To get started, take a look at src/app/page.tsx.
+---
